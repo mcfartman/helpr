@@ -1,0 +1,1152 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Helpr — Device Diagnostics</title>
+<link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=DM+Sans:ital,opsz,wght@0,9..40,300;0,9..40,400;0,9..40,500;1,9..40,300&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #0a0e1a;
+    --surface: #111827;
+    --surface2: #1a2236;
+    --border: #1f2d45;
+    --accent: #00d4ff;
+    --accent2: #7c3aed;
+    --green: #00e5a0;
+    --orange: #ff8c42;
+    --red: #ff4b6e;
+    --text: #e8edf5;
+    --muted: #6b7fa3;
+    --card-glow: 0 0 40px rgba(0,212,255,0.06);
+  }
+
+  * { margin: 0; padding: 0; box-sizing: border-box; }
+
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    overflow-x: hidden;
+  }
+
+  /* Subtle grid background */
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(0,212,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,212,255,0.03) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  /* Glow orbs */
+  .orb {
+    position: fixed;
+    border-radius: 50%;
+    filter: blur(80px);
+    pointer-events: none;
+    z-index: 0;
+  }
+  .orb-1 { width: 400px; height: 400px; background: rgba(0,212,255,0.07); top: -100px; right: -100px; }
+  .orb-2 { width: 300px; height: 300px; background: rgba(124,58,237,0.06); bottom: 100px; left: -100px; }
+
+  header {
+    width: 100%;
+    max-width: 800px;
+    padding: 32px 24px 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    position: relative;
+    z-index: 1;
+  }
+
+  .logo {
+    font-family: 'Syne', sans-serif;
+    font-weight: 800;
+    font-size: 24px;
+    letter-spacing: -0.5px;
+    color: var(--text);
+  }
+  .logo span { color: var(--accent); }
+
+  .badge {
+    font-size: 11px;
+    font-weight: 500;
+    padding: 4px 10px;
+    border-radius: 20px;
+    background: rgba(0,212,255,0.1);
+    border: 1px solid rgba(0,212,255,0.2);
+    color: var(--accent);
+    letter-spacing: 0.5px;
+    text-transform: uppercase;
+  }
+
+  main {
+    width: 100%;
+    max-width: 800px;
+    padding: 48px 24px 80px;
+    position: relative;
+    z-index: 1;
+  }
+
+  /* === LANDING === */
+  #screen-landing {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    text-align: center;
+    gap: 32px;
+    animation: fadeUp 0.6s ease both;
+  }
+
+  .hero-icon {
+    width: 80px;
+    height: 80px;
+    background: linear-gradient(135deg, rgba(0,212,255,0.15), rgba(124,58,237,0.15));
+    border: 1px solid rgba(0,212,255,0.25);
+    border-radius: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 36px;
+    box-shadow: 0 0 40px rgba(0,212,255,0.1);
+  }
+
+  h1 {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(36px, 6vw, 56px);
+    font-weight: 800;
+    line-height: 1.05;
+    letter-spacing: -1.5px;
+  }
+  h1 em { font-style: normal; color: var(--accent); }
+
+  .subtitle {
+    font-size: 17px;
+    color: var(--muted);
+    max-width: 480px;
+    line-height: 1.6;
+    font-weight: 300;
+  }
+
+  .device-select {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 12px;
+    justify-content: center;
+  }
+
+  .device-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 12px 20px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+  .device-btn:hover, .device-btn.selected {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.08);
+    color: var(--accent);
+    box-shadow: 0 0 20px rgba(0,212,255,0.1);
+  }
+
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #0099cc);
+    color: #000;
+    border: none;
+    padding: 16px 40px;
+    border-radius: 14px;
+    font-family: 'Syne', sans-serif;
+    font-size: 16px;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.25s;
+    letter-spacing: 0.3px;
+    box-shadow: 0 8px 32px rgba(0,212,255,0.25);
+  }
+  .btn-primary:hover {
+    transform: translateY(-2px);
+    box-shadow: 0 12px 40px rgba(0,212,255,0.35);
+  }
+  .btn-primary:active { transform: translateY(0); }
+  .btn-primary:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+    transform: none;
+    box-shadow: none;
+  }
+
+  /* === QUIZ === */
+  #screen-quiz { display: none; animation: fadeUp 0.5s ease both; }
+
+  .progress-bar-wrap {
+    background: var(--surface);
+    border-radius: 4px;
+    height: 4px;
+    width: 100%;
+    margin-bottom: 40px;
+    overflow: hidden;
+  }
+  .progress-bar-fill {
+    height: 100%;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border-radius: 4px;
+    transition: width 0.4s ease;
+  }
+
+  .question-counter {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--muted);
+    letter-spacing: 1px;
+    text-transform: uppercase;
+    margin-bottom: 16px;
+  }
+
+  .question-text {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(20px, 3.5vw, 28px);
+    font-weight: 700;
+    line-height: 1.2;
+    margin-bottom: 32px;
+    letter-spacing: -0.5px;
+  }
+
+  .options-grid {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+
+  .option-btn {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    color: var(--text);
+    padding: 16px 20px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 15px;
+    font-weight: 400;
+    cursor: pointer;
+    text-align: left;
+    transition: all 0.2s;
+    display: flex;
+    align-items: center;
+    gap: 14px;
+  }
+  .option-btn .opt-dot {
+    width: 18px; height: 18px;
+    border: 1.5px solid var(--border);
+    border-radius: 50%;
+    flex-shrink: 0;
+    transition: all 0.2s;
+  }
+  .option-btn:hover {
+    border-color: rgba(0,212,255,0.5);
+    background: rgba(0,212,255,0.05);
+  }
+  .option-btn:hover .opt-dot { border-color: var(--accent); }
+  .option-btn.selected {
+    border-color: var(--accent);
+    background: rgba(0,212,255,0.08);
+  }
+  .option-btn.selected .opt-dot {
+    background: var(--accent);
+    border-color: var(--accent);
+    box-shadow: 0 0 0 3px rgba(0,212,255,0.2);
+  }
+
+  .quiz-nav {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 28px;
+    gap: 12px;
+  }
+
+  .btn-secondary {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--muted);
+    padding: 13px 24px;
+    border-radius: 12px;
+    font-family: 'DM Sans', sans-serif;
+    font-size: 14px;
+    font-weight: 500;
+    cursor: pointer;
+    transition: all 0.2s;
+  }
+  .btn-secondary:hover { border-color: var(--muted); color: var(--text); }
+
+  /* === ANALYZING === */
+  #screen-analyzing { display: none; text-align: center; padding: 60px 0; animation: fadeUp 0.5s ease both; }
+
+  .scan-ring {
+    width: 100px; height: 100px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    border-top-color: var(--accent);
+    animation: spin 1s linear infinite;
+    margin: 0 auto 32px;
+    position: relative;
+  }
+  .scan-ring::after {
+    content: '';
+    position: absolute;
+    inset: 8px;
+    border-radius: 50%;
+    border: 2px solid var(--border);
+    border-bottom-color: var(--accent2);
+    animation: spin 1.5s linear infinite reverse;
+  }
+
+  .analyzing-label {
+    font-family: 'Syne', sans-serif;
+    font-size: 22px;
+    font-weight: 700;
+    margin-bottom: 8px;
+  }
+  .analyzing-sub { color: var(--muted); font-size: 14px; }
+
+  .scan-steps {
+    margin-top: 32px;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-width: 320px;
+    margin-left: auto;
+    margin-right: auto;
+  }
+  .scan-step {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    font-size: 13px;
+    color: var(--muted);
+    opacity: 0;
+    transition: opacity 0.4s;
+  }
+  .scan-step.visible { opacity: 1; }
+  .scan-step .step-dot {
+    width: 6px; height: 6px;
+    border-radius: 50%;
+    background: var(--accent);
+    flex-shrink: 0;
+    animation: pulse 1s ease infinite;
+  }
+
+  /* === RESULTS === */
+  #screen-results { display: none; animation: fadeUp 0.5s ease both; }
+
+  .results-header { margin-bottom: 32px; }
+  .results-title {
+    font-family: 'Syne', sans-serif;
+    font-size: clamp(24px, 4vw, 36px);
+    font-weight: 800;
+    letter-spacing: -0.8px;
+    margin-bottom: 8px;
+  }
+  .results-sub { color: var(--muted); font-size: 15px; }
+
+  .issue-card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    overflow: hidden;
+    margin-bottom: 16px;
+    transition: border-color 0.2s;
+  }
+  .issue-card:hover { border-color: rgba(0,212,255,0.3); }
+
+  .issue-header {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    padding: 20px 24px;
+    cursor: pointer;
+  }
+
+  .severity-dot {
+    width: 10px; height: 10px;
+    border-radius: 50%;
+    flex-shrink: 0;
+  }
+  .sev-high { background: var(--red); box-shadow: 0 0 8px var(--red); }
+  .sev-med { background: var(--orange); box-shadow: 0 0 8px var(--orange); }
+  .sev-low { background: var(--green); box-shadow: 0 0 8px var(--green); }
+
+  .issue-title-wrap { flex: 1; }
+  .issue-name {
+    font-family: 'Syne', sans-serif;
+    font-weight: 600;
+    font-size: 16px;
+    margin-bottom: 2px;
+  }
+  .severity-tag {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 0.8px;
+    font-weight: 500;
+    color: var(--muted);
+  }
+
+  .chevron {
+    color: var(--muted);
+    transition: transform 0.3s;
+    font-size: 18px;
+  }
+  .issue-card.open .chevron { transform: rotate(180deg); }
+
+  .issue-body {
+    max-height: 0;
+    overflow: hidden;
+    transition: max-height 0.4s ease;
+  }
+  .issue-card.open .issue-body { max-height: 800px; }
+
+  .issue-content { padding: 0 24px 24px; border-top: 1px solid var(--border); }
+
+  .fix-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--accent);
+    font-weight: 600;
+    margin: 18px 0 10px;
+  }
+
+  .fix-steps {
+    list-style: none;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .fix-steps li {
+    display: flex;
+    gap: 12px;
+    font-size: 14px;
+    line-height: 1.5;
+    color: #c5cfdf;
+  }
+  .step-num {
+    background: rgba(0,212,255,0.1);
+    color: var(--accent);
+    border-radius: 6px;
+    width: 22px; height: 22px;
+    display: flex; align-items: center; justify-content: center;
+    font-size: 11px;
+    font-weight: 700;
+    flex-shrink: 0;
+    margin-top: 1px;
+  }
+
+  .links-label {
+    font-size: 11px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    color: var(--muted);
+    font-weight: 600;
+    margin: 18px 0 10px;
+  }
+
+  .article-links {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .article-link {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 12px 14px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    color: var(--text);
+    text-decoration: none;
+    font-size: 13px;
+    transition: all 0.2s;
+    cursor: pointer;
+  }
+  .article-link:hover {
+    border-color: rgba(0,212,255,0.4);
+    background: rgba(0,212,255,0.05);
+    color: var(--accent);
+  }
+  .article-link .link-icon { font-size: 15px; flex-shrink: 0; opacity: 0.7; }
+  .article-link .link-text { flex: 1; line-height: 1.4; }
+  .article-link .ext-icon { color: var(--muted); font-size: 12px; }
+
+  .no-issues {
+    background: rgba(0,229,160,0.05);
+    border: 1px solid rgba(0,229,160,0.2);
+    border-radius: 16px;
+    padding: 40px;
+    text-align: center;
+  }
+  .no-issues-icon { font-size: 48px; margin-bottom: 16px; }
+  .no-issues h3 { font-family: 'Syne', sans-serif; font-size: 22px; font-weight: 700; color: var(--green); margin-bottom: 8px; }
+  .no-issues p { color: var(--muted); font-size: 14px; }
+
+  .restart-wrap { margin-top: 40px; text-align: center; }
+
+  /* Animations */
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(20px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  @keyframes pulse {
+    0%, 100% { transform: scale(1); opacity: 1; }
+    50% { transform: scale(1.5); opacity: 0.6; }
+  }
+</style>
+</head>
+<body>
+
+<div class="orb orb-1"></div>
+<div class="orb orb-2"></div>
+
+<header>
+  <div class="logo">helpr<span>.</span></div>
+  <div class="badge">AI Diagnostics</div>
+</header>
+
+<main>
+
+  <!-- LANDING -->
+  <div id="screen-landing">
+    <div class="hero-icon">🔍</div>
+    <h1>Fix your device<br><em>in minutes.</em></h1>
+    <p class="subtitle">Answer a few quick questions and Helpr will diagnose what's wrong with your device — then walk you through exactly how to fix it.</p>
+    <div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:14px; letter-spacing:0.5px; text-transform:uppercase; font-weight:500;">What device are you using?</p>
+      <div class="device-select">
+        <button class="device-btn" onclick="selectDevice(this,'laptop')">💻 Laptop / PC</button>
+        <button class="device-btn" onclick="selectDevice(this,'phone')">📱 Smartphone</button>
+        <button class="device-btn" onclick="selectDevice(this,'tablet')">🖥️ Tablet</button>
+        <button class="device-btn" onclick="selectDevice(this,'router')">📡 Router / WiFi</button>
+      </div>
+    </div>
+    <button class="btn-primary" id="start-btn" onclick="startQuiz()" disabled>Start Diagnosis →</button>
+  </div>
+
+  <!-- QUIZ -->
+  <div id="screen-quiz">
+    <div class="progress-bar-wrap">
+      <div class="progress-bar-fill" id="progress-fill" style="width:0%"></div>
+    </div>
+    <div class="question-counter" id="q-counter">Question 1 of 8</div>
+    <div class="question-text" id="q-text"></div>
+    <div class="options-grid" id="options-grid"></div>
+    <div class="quiz-nav">
+      <button class="btn-secondary" id="back-btn" onclick="prevQuestion()">← Back</button>
+      <button class="btn-primary" id="next-btn" onclick="nextQuestion()" disabled>Next →</button>
+    </div>
+  </div>
+
+  <!-- ANALYZING -->
+  <div id="screen-analyzing">
+    <div class="scan-ring"></div>
+    <div class="analyzing-label">Analysing your answers…</div>
+    <div class="analyzing-sub">Running diagnostics with AI</div>
+    <div class="scan-steps" id="scan-steps"></div>
+  </div>
+
+  <!-- RESULTS -->
+  <div id="screen-results">
+    <div class="results-header">
+      <div class="results-title" id="results-title">Diagnosis Complete</div>
+      <div class="results-sub" id="results-sub"></div>
+    </div>
+    <div id="issues-list"></div>
+    <div class="restart-wrap">
+      <button class="btn-secondary" onclick="restart()" style="font-size:13px;">← Run another diagnosis</button>
+    </div>
+  </div>
+
+</main>
+
+<script>
+let selectedDevice = null;
+let currentQ = 0;
+let answers = {};
+
+const QUESTIONS = {
+  laptop: [
+    { id:'speed', text:"How is your device's overall speed?", options:["Very slow — takes ages to do anything","Slower than usual","Normal speed","Fast as ever"] },
+    { id:'startup', text:"How long does it take to start up?", options:["5+ minutes","2–5 minutes","Under 2 minutes","Never turns off / I don't restart"] },
+    { id:'crashes', text:"Does it freeze or crash?", options:["Yes, constantly","Sometimes, a few times a week","Rarely","Never"] },
+    { id:'battery', text:"How is the battery life?", options:["Drains in under an hour","Drains faster than it used to","About the same as always","I'm always plugged in"] },
+    { id:'storage', text:"Are you getting low storage warnings?", options:["Yes, frequently","Occasionally","No, I have plenty of space","I don't know"] },
+    { id:'wifi', text:"How is your internet connection on this device?", options:["Dropping out constantly","Slow but consistent","Fine on this device","I use a wired connection"] },
+    { id:'updates', text:"When did you last install system updates?", options:["Never / I always ignore them","Over a year ago","A few months ago","Recently — I stay up to date"] },
+    { id:'antivirus', text:"Do you use antivirus or security software?", options:["No, nothing","I used to but haven't in ages","Yes, but it's not updated","Yes, up to date"] },
+  ],
+  phone: [
+    { id:'speed', text:"How is your phone's overall speed?", options:["Very laggy — everything is slow","Noticeably slower than before","About normal","Still snappy and fast"] },
+    { id:'battery', text:"How is your battery holding up?", options:["Drains within a couple of hours","Noticeably worse than before","About the same","Great battery life"] },
+    { id:'storage', text:"Do you get low storage notifications?", options:["Yes, all the time","Occasionally","No — I have plenty of room","I don't know"] },
+    { id:'crashes', text:"Do apps crash or the phone freeze?", options:["Very frequently","A few times a week","Rarely","Never"] },
+    { id:'wifi', text:"How is the WiFi or mobile data?", options:["Barely connects","Slower than expected","Fine on most apps","No issues at all"] },
+    { id:'heat', text:"Does the phone get unusually hot?", options:["Yes — very hot all the time","Warm sometimes","Only when charging","Not really"] },
+    { id:'updates', text:"Is your phone OS up to date?", options:["I never update","Way behind — multiple versions","One update behind","Fully up to date"] },
+    { id:'apps', text:"Have you installed a lot of apps recently?", options:["Yes, loads","A few new ones","Not really","None — I keep it minimal"] },
+  ],
+  tablet: [
+    { id:'speed', text:"How is the tablet's speed?", options:["Very slow","Slower than normal","About normal","Fast"] },
+    { id:'battery', text:"Battery performance?", options:["Drains very fast","Worse than before","About the same","Great"] },
+    { id:'storage', text:"Low storage warnings?", options:["Constantly","Sometimes","Rarely","Never"] },
+    { id:'crashes', text:"Freezing or crashing?", options:["All the time","A few times a week","Rarely","Never"] },
+    { id:'wifi', text:"WiFi or connectivity issues?", options:["Constant dropouts","Slow","Occasional issues","No problems"] },
+    { id:'heat', text:"Does it run hot?", options:["Yes, very hot","Warm sometimes","Only charging","No"] },
+    { id:'updates', text:"System updates?", options:["Never update","Way behind","One version behind","Fully updated"] },
+    { id:'screen', text:"Any screen issues?", options:["Cracked/dead pixels","Flickering","Touch not always responsive","Screen is perfect"] },
+  ],
+  router: [
+    { id:'speed', text:"How is your WiFi speed?", options:["Barely works / no connection","Very slow","Slower than I'm paying for","Fast and consistent"] },
+    { id:'dropouts', text:"How often does the connection drop?", options:["Multiple times a day","Once or twice a day","Occasionally","Almost never"] },
+    { id:'range', text:"Does signal reach all rooms?", options:["Barely covers one room","Weak in many areas","Some dead spots","Full coverage"] },
+    { id:'devices', text:"How many devices are connected?", options:["20+","10–20","5–10","Under 5"] },
+    { id:'age', text:"How old is your router?", options:["Over 5 years","3–5 years","1–3 years","Under a year"] },
+    { id:'restart', text:"When did you last restart the router?", options:["Never / don't remember","Over a month ago","Past few weeks","Recently — few days ago"] },
+    { id:'firmware', text:"Is the router firmware up to date?", options:["I don't know","No — I've never updated it","I think so","Yes, recently updated"] },
+    { id:'isp', text:"Are others in your area having issues?", options:["Yes — I've checked / reported","Possibly","I don't know","No — just my router"] },
+  ]
+};
+
+const ISSUE_MAP = {
+  // Laptop issues
+  laptop_speed: {
+    title: "System Performance Issues",
+    severity: "high",
+    fixes: [
+      "Open Task Manager (Ctrl+Shift+Esc) and end high-CPU background processes.",
+      "Disable startup apps: go to Settings → Apps → Startup and turn off unnecessary programs.",
+      "Run Disk Cleanup — search for it in the Start menu and clear temporary files.",
+      "Consider upgrading to an SSD if you're still using a hard drive.",
+    ],
+    links: [
+      { text: "How to speed up a slow Windows PC — Microsoft Support", query: "how to speed up slow Windows PC microsoft" },
+      { text: "10 ways to make your laptop faster — Tom's Guide", query: "10 ways make laptop faster toms guide" },
+      { text: "Mac running slow? Here's how to fix it — Apple Support", query: "mac running slow fix apple support" },
+    ]
+  },
+  laptop_startup: {
+    title: "Slow Boot / Startup Times",
+    severity: "med",
+    fixes: [
+      "Disable unnecessary startup programs via Task Manager → Startup tab.",
+      "Enable Fast Startup in Windows: Settings → System → Power & Sleep → Additional power settings.",
+      "Check for pending Windows or macOS updates that may be slowing startup.",
+      "If you haven't restarted in a while, try a full shut-down (not sleep) and restart.",
+    ],
+    links: [
+      { text: "Fix slow startup in Windows 10/11 — Windows Central", query: "fix slow startup Windows 10 11 windows central" },
+      { text: "Why is my Mac slow to start? — MacWorld", query: "mac slow to start fix macworld" },
+    ]
+  },
+  laptop_crashes: {
+    title: "Frequent Freezing & Crashes",
+    severity: "high",
+    fixes: [
+      "Check Event Viewer (Windows) for crash logs to identify the cause.",
+      "Update all device drivers, especially GPU and chipset drivers.",
+      "Run Windows Memory Diagnostic to check for faulty RAM.",
+      "Scan for malware using Windows Defender or a trusted antivirus tool.",
+    ],
+    links: [
+      { text: "Why does my PC keep crashing? — How-To Geek", query: "PC keeps crashing how to fix how to geek" },
+      { text: "Diagnose Windows crashes with Event Viewer — MakeUseOf", query: "diagnose Windows crash event viewer makeuseof" },
+    ]
+  },
+  laptop_battery: {
+    title: "Poor Battery Life",
+    severity: "med",
+    fixes: [
+      "Lower screen brightness and enable battery saver mode.",
+      "Check battery health: run 'powercfg /batteryreport' in Command Prompt.",
+      "Disable background apps that drain power unnecessarily.",
+      "If battery is old, consider having it replaced by a technician.",
+    ],
+    links: [
+      { text: "How to improve laptop battery life — Laptop Mag", query: "improve laptop battery life tips laptop mag" },
+      { text: "Check and calibrate your laptop battery — PCMag", query: "check laptop battery health calibrate pcmag" },
+    ]
+  },
+  laptop_storage: {
+    title: "Low Storage Space",
+    severity: "med",
+    fixes: [
+      "Open Storage Settings and use Storage Sense to automatically free up space.",
+      "Uninstall unused programs: Settings → Apps → Installed Apps.",
+      "Move large files (videos, photos) to an external drive or cloud storage.",
+      "Empty the Recycle Bin and clear your Downloads folder.",
+    ],
+    links: [
+      { text: "Free up drive space in Windows — Microsoft Support", query: "free up drive space windows microsoft support" },
+      { text: "Free up space on your Mac — Apple Support", query: "free up space mac apple support" },
+    ]
+  },
+  laptop_wifi: {
+    title: "Unreliable WiFi Connection",
+    severity: "med",
+    fixes: [
+      "Forget and re-join your WiFi network in network settings.",
+      "Update your network adapter driver via Device Manager.",
+      "Try a DNS change (Google: 8.8.8.8 / Cloudflare: 1.1.1.1).",
+      "Move closer to the router or use a wired Ethernet connection.",
+    ],
+    links: [
+      { text: "Fix WiFi problems in Windows 11 — Microsoft Support", query: "fix WiFi problems Windows 11 microsoft support" },
+      { text: "Troubleshoot internet connection on Mac — Apple Support", query: "troubleshoot internet connection mac apple support" },
+    ]
+  },
+  laptop_updates: {
+    title: "Out-of-Date System Software",
+    severity: "med",
+    fixes: [
+      "On Windows: Settings → Update & Security → Windows Update → Check for updates.",
+      "On Mac: System Settings → General → Software Update.",
+      "Enable automatic updates to stay protected going forward.",
+      "Also update your browser, drivers, and key applications.",
+    ],
+    links: [
+      { text: "Why you should always update your OS — CNET", query: "why you should update your operating system CNET" },
+      { text: "How to update Windows 10 and 11 — PCMag", query: "how to update windows 10 11 pcmag" },
+    ]
+  },
+  laptop_antivirus: {
+    title: "Security / Antivirus Gaps",
+    severity: "high",
+    fixes: [
+      "Run a full scan with Windows Defender — it's built in and free.",
+      "Install and update a reputable free antivirus (e.g. Malwarebytes, Avast).",
+      "Enable real-time protection in your security settings.",
+      "Avoid downloading software from untrusted sources.",
+    ],
+    links: [
+      { text: "Best free antivirus for Windows — PCMag", query: "best free antivirus windows pcmag 2024" },
+      { text: "How to run a virus scan — How-To Geek", query: "how to run virus scan windows how to geek" },
+    ]
+  },
+  // Phone issues
+  phone_speed: {
+    title: "Slow Phone Performance",
+    severity: "high",
+    fixes: [
+      "Restart your phone — it clears RAM and resets background processes.",
+      "Uninstall apps you no longer use.",
+      "Clear app cache: Settings → Apps → [App] → Storage → Clear Cache.",
+      "Disable animations: Developer options → Window animation scale → Off.",
+    ],
+    links: [
+      { text: "How to speed up a slow Android phone — Android Authority", query: "speed up slow android phone android authority" },
+      { text: "How to speed up your iPhone — Apple Support", query: "speed up iphone apple support tips" },
+    ]
+  },
+  phone_battery: {
+    title: "Battery Draining Too Fast",
+    severity: "med",
+    fixes: [
+      "Check Battery Usage in Settings to find apps consuming the most power.",
+      "Enable Low Power / Battery Saver mode.",
+      "Turn off Background App Refresh for non-essential apps.",
+      "Reduce screen brightness and shorten screen timeout.",
+    ],
+    links: [
+      { text: "Fix battery drain on Android — Samsung / Google Support", query: "fix battery drain android samsung google support" },
+      { text: "Maximise iPhone battery life — Apple Support", query: "maximise iphone battery life apple support" },
+    ]
+  },
+  phone_storage: {
+    title: "Low Storage on Phone",
+    severity: "med",
+    fixes: [
+      "Go to Settings → Storage to see what's taking the most space.",
+      "Delete photos/videos you've already backed up to cloud.",
+      "Clear cached data for large apps (e.g. Spotify, Chrome).",
+      "Offload unused apps instead of fully deleting them (iPhone).",
+    ],
+    links: [
+      { text: "Free up space on your iPhone — Apple Support", query: "free up space iphone apple support" },
+      { text: "Free up space on Android — Google Support", query: "free up space android google support" },
+    ]
+  },
+  phone_crashes: {
+    title: "App Crashes & Freezes",
+    severity: "high",
+    fixes: [
+      "Update the crashing apps from the App Store or Google Play.",
+      "Clear the app cache and data: Settings → Apps → [App] → Storage.",
+      "Uninstall and reinstall the problematic app.",
+      "Check if a system OS update is available — it may contain bug fixes.",
+    ],
+    links: [
+      { text: "Why do apps keep crashing on Android? — Android Authority", query: "why apps keep crashing android fix android authority" },
+      { text: "iPhone apps keep crashing — Apple Support", query: "iphone apps keep crashing apple support fix" },
+    ]
+  },
+  phone_wifi: {
+    title: "Connectivity & Network Issues",
+    severity: "med",
+    fixes: [
+      "Toggle Airplane Mode on and off to reset connections.",
+      "Forget your WiFi network and reconnect from scratch.",
+      "Reset Network Settings: Settings → General → Transfer or Reset → Reset Network Settings.",
+      "Check if your mobile data is enabled and has signal.",
+    ],
+    links: [
+      { text: "Fix WiFi problems on iPhone — Apple Support", query: "fix wifi problems iphone apple support" },
+      { text: "Android WiFi keeps disconnecting — How-To Geek", query: "android wifi keeps disconnecting fix how to geek" },
+    ]
+  },
+  phone_heat: {
+    title: "Phone Overheating",
+    severity: "high",
+    fixes: [
+      "Remove the phone case when charging to allow heat to escape.",
+      "Close all background apps — swipe them away from the app switcher.",
+      "Avoid using the phone while it charges.",
+      "If overheating is constant, back up your data and consider a factory reset.",
+    ],
+    links: [
+      { text: "Why is my phone overheating? — Tom's Guide", query: "phone overheating fix toms guide" },
+      { text: "How to stop iPhone from getting too hot — Wired", query: "stop iphone getting too hot wired" },
+    ]
+  },
+  phone_updates: {
+    title: "Operating System Out of Date",
+    severity: "med",
+    fixes: [
+      "Go to Settings → General → Software Update (iPhone) or Settings → System → Software update (Android).",
+      "Connect to WiFi and ensure you have at least 50% battery before updating.",
+      "Keeping your OS updated fixes security flaws and performance bugs.",
+    ],
+    links: [
+      { text: "How to update iOS on iPhone — Apple Support", query: "how to update ios iphone apple support" },
+      { text: "Update your Android version — Google Support", query: "update android version google support" },
+    ]
+  },
+  phone_apps: {
+    title: "Too Many Apps Slowing Things Down",
+    severity: "low",
+    fixes: [
+      "Review your app list and delete any you haven't used in months.",
+      "Check which apps are running in the background and restrict them.",
+      "Disable pre-installed bloatware you can't uninstall.",
+      "Restart the phone after removing apps to free up memory.",
+    ],
+    links: [
+      { text: "How to manage apps on iPhone — Apple Support", query: "manage apps iphone storage apple support" },
+      { text: "Stop Android apps from running in the background — Android Authority", query: "stop android apps running background android authority" },
+    ]
+  },
+  // Router issues
+  router_speed: {
+    title: "Slow WiFi Speeds",
+    severity: "high",
+    fixes: [
+      "Run a speed test at fast.com and compare to your plan speed.",
+      "Connect via Ethernet to rule out WiFi as the cause.",
+      "Change your router's WiFi channel via its admin panel to reduce interference.",
+      "Try switching between 2.4GHz (range) and 5GHz (speed) bands.",
+    ],
+    links: [
+      { text: "Why is my WiFi so slow? — CNET", query: "why is my wifi so slow fix cnet" },
+      { text: "How to boost your WiFi speed — PCMag", query: "boost wifi speed tips pcmag" },
+    ]
+  },
+  router_dropouts: {
+    title: "Frequent Disconnections",
+    severity: "high",
+    fixes: [
+      "Power cycle your router: unplug it for 30 seconds, then plug back in.",
+      "Check all cable connections — try replacing the ethernet cable between modem and router.",
+      "Log in to your router's admin panel and check for firmware updates.",
+      "Contact your ISP if the issue persists — it may be a line fault.",
+    ],
+    links: [
+      { text: "Fix WiFi dropping out — How-To Geek", query: "fix wifi dropping out disconnecting how to geek" },
+      { text: "Router keeps disconnecting — Tom's Guide", query: "router keeps disconnecting fix toms guide" },
+    ]
+  },
+  router_range: {
+    title: "Poor WiFi Range & Coverage",
+    severity: "med",
+    fixes: [
+      "Move your router to a central, elevated location in your home.",
+      "Remove obstructions between the router and devices.",
+      "Consider a WiFi extender or mesh system (e.g. Eero, Google Nest WiFi).",
+      "Switch to 2.4GHz band for better range (at the cost of some speed).",
+    ],
+    links: [
+      { text: "How to extend WiFi range in your home — CNET", query: "how to extend wifi range home cnet" },
+      { text: "Best WiFi mesh systems 2024 — Tom's Guide", query: "best wifi mesh systems 2024 toms guide" },
+    ]
+  },
+  router_devices: {
+    title: "Network Congestion from Too Many Devices",
+    severity: "med",
+    fixes: [
+      "Log into your router admin panel and check how many devices are connected.",
+      "Enable QoS (Quality of Service) to prioritise important devices.",
+      "Consider upgrading to a router that supports WiFi 6 for better multi-device handling.",
+      "Disconnect devices that aren't being used.",
+    ],
+    links: [
+      { text: "How to manage devices on your network — Lifewire", query: "manage devices on home network router lifewire" },
+      { text: "What is QoS and how to set it up — PCMag", query: "what is qos router set up pcmag" },
+    ]
+  },
+  router_age: {
+    title: "Ageing Router Hardware",
+    severity: "med",
+    fixes: [
+      "A router over 5 years old may not support modern WiFi standards — consider replacing it.",
+      "Look for a router that supports WiFi 6 (802.11ax) for faster speeds.",
+      "Check if your ISP offers a free router upgrade as part of your plan.",
+    ],
+    links: [
+      { text: "When should you replace your router? — CNET", query: "when to replace your router cnet" },
+      { text: "Best routers to buy in 2024 — Tom's Guide", query: "best routers to buy 2024 toms guide" },
+    ]
+  },
+  router_firmware: {
+    title: "Router Firmware Out of Date",
+    severity: "med",
+    fixes: [
+      "Log into your router's admin panel (usually at 192.168.1.1 or 192.168.0.1).",
+      "Navigate to Administration or Advanced → Firmware Update.",
+      "Download and install the latest firmware from your router manufacturer's website.",
+      "Restart the router after updating.",
+    ],
+    links: [
+      { text: "How to update your router firmware — How-To Geek", query: "how to update router firmware how to geek" },
+      { text: "Why router firmware updates matter — Norton", query: "why router firmware updates matter security norton" },
+    ]
+  },
+  // Tablet issues (reuse from laptop/phone with tablet wording)
+  tablet_screen: {
+    title: "Screen / Display Problems",
+    severity: "high",
+    fixes: [
+      "Clean the screen gently with a microfibre cloth to check for smudges affecting touch.",
+      "Restart the tablet — a software glitch may cause touch/display issues.",
+      "Check for a software update that addresses display bugs.",
+      "If physical damage is present, contact the manufacturer or a repair shop.",
+    ],
+    links: [
+      { text: "Fix touchscreen issues on iPad — Apple Support", query: "fix touchscreen issues ipad apple support" },
+      { text: "Android tablet screen not working — Android Authority", query: "android tablet screen not working fix android authority" },
+    ]
+  },
+};
+
+function selectDevice(btn, device) {
+  document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('selected'));
+  btn.classList.add('selected');
+  selectedDevice = device;
+  document.getElementById('start-btn').disabled = false;
+}
+
+function startQuiz() {
+  currentQ = 0;
+  answers = {};
+  document.getElementById('screen-landing').style.display = 'none';
+  document.getElementById('screen-quiz').style.display = 'block';
+  renderQuestion();
+}
+
+function renderQuestion() {
+  const questions = QUESTIONS[selectedDevice];
+  const q = questions[currentQ];
+  const total = questions.length;
+
+  document.getElementById('q-counter').textContent = `Question ${currentQ + 1} of ${total}`;
+  document.getElementById('progress-fill').style.width = `${((currentQ) / total) * 100}%`;
+  document.getElementById('q-text').textContent = q.text;
+
+  const grid = document.getElementById('options-grid');
+  grid.innerHTML = '';
+  q.options.forEach((opt, i) => {
+    const btn = document.createElement('button');
+    btn.className = 'option-btn';
+    btn.innerHTML = `<span class="opt-dot"></span>${opt}`;
+    if (answers[q.id] === i) btn.classList.add('selected');
+    btn.onclick = () => {
+      answers[q.id] = i;
+      document.querySelectorAll('.option-btn').forEach(b => b.classList.remove('selected'));
+      btn.classList.add('selected');
+      document.getElementById('next-btn').disabled = false;
+    };
+    grid.appendChild(btn);
+  });
+
+  document.getElementById('next-btn').disabled = !(q.id in answers);
+  document.getElementById('back-btn').style.visibility = currentQ === 0 ? 'hidden' : 'visible';
+  document.getElementById('next-btn').textContent = currentQ === total - 1 ? 'Analyse →' : 'Next →';
+}
+
+function nextQuestion() {
+  const questions = QUESTIONS[selectedDevice];
+  if (currentQ < questions.length - 1) {
+    currentQ++;
+    renderQuestion();
+  } else {
+    runAnalysis();
+  }
+}
+
+function prevQuestion() {
+  if (currentQ > 0) { currentQ--; renderQuestion(); }
+}
+
+function runAnalysis() {
+  document.getElementById('screen-quiz').style.display = 'none';
+  document.getElementById('screen-analyzing').style.display = 'block';
+
+  const steps = [
+    "Reading your responses…",
+    "Mapping symptom patterns…",
+    "Identifying root causes…",
+    "Building your fix plan…",
+  ];
+
+  const container = document.getElementById('scan-steps');
+  container.innerHTML = '';
+  steps.forEach(s => {
+    const el = document.createElement('div');
+    el.className = 'scan-step';
+    el.innerHTML = `<span class="step-dot"></span>${s}`;
+    container.appendChild(el);
+  });
+
+  const stepEls = container.querySelectorAll('.scan-step');
+  stepEls.forEach((el, i) => {
+    setTimeout(() => el.classList.add('visible'), i * 700 + 300);
+  });
+
+  setTimeout(showResults, 3500);
+}
+
+function showResults() {
+  document.getElementById('screen-analyzing').style.display = 'none';
+  document.getElementById('screen-results').style.display = 'block';
+
+  const questions = QUESTIONS[selectedDevice];
+  const issues = [];
+
+  questions.forEach(q => {
+    const ans = answers[q.id];
+    if (ans === 0 || ans === 1) {
+      const key = selectedDevice + '_' + q.id;
+      if (ISSUE_MAP[key]) issues.push(ISSUE_MAP[key]);
+    }
+  });
+
+  const issuesList = document.getElementById('issues-list');
+  issuesList.innerHTML = '';
+
+  if (issues.length === 0) {
+    document.getElementById('results-title').textContent = 'Great News!';
+    document.getElementById('results-sub').textContent = 'No significant issues were found with your device.';
+    issuesList.innerHTML = `
+      <div class="no-issues">
+        <div class="no-issues-icon">✅</div>
+        <h3>Your device looks healthy</h3>
+        <p>Based on your answers, your device doesn't appear to have any major issues right now. Keep up with regular updates and backups!</p>
+      </div>`;
+    return;
+  }
+
+  const highCount = issues.filter(i => i.severity === 'high').length;
+  document.getElementById('results-title').textContent = `Found ${issues.length} Issue${issues.length > 1 ? 's' : ''}`;
+  document.getElementById('results-sub').textContent = highCount > 0
+    ? `${highCount} high-priority problem${highCount > 1 ? 's' : ''} need${highCount === 1 ? 's' : ''} your attention. Follow the steps below to fix them.`
+    : 'No critical issues found, but a few things could be improved.';
+
+  issues.sort((a, b) => {
+    const order = { high: 0, med: 1, low: 2 };
+    return order[a.severity] - order[b.severity];
+  });
+
+  issues.forEach((issue, idx) => {
+    const card = document.createElement('div');
+    card.className = 'issue-card';
+    if (idx === 0) card.classList.add('open');
+
+    const sevClass = { high: 'sev-high', med: 'sev-med', low: 'sev-low' }[issue.severity];
+    const sevLabel = { high: 'High Priority', med: 'Medium Priority', low: 'Low Priority' }[issue.severity];
+
+    const stepsHtml = issue.fixes.map((f, i) => `
+      <li><span class="step-num">${i + 1}</span><span>${f}</span></li>
+    `).join('');
+
+    const linksHtml = issue.links.map(l => `
+      <a class="article-link" href="https://www.google.com/search?q=${encodeURIComponent(l.query)}" target="_blank" rel="noopener">
+        <span class="link-icon">📄</span>
+        <span class="link-text">${l.text}</span>
+        <span class="ext-icon">↗</span>
+      </a>
+    `).join('');
+
+    card.innerHTML = `
+      <div class="issue-header" onclick="toggleCard(this.parentElement)">
+        <span class="severity-dot ${sevClass}"></span>
+        <div class="issue-title-wrap">
+          <div class="issue-name">${issue.title}</div>
+          <div class="severity-tag">${sevLabel}</div>
+        </div>
+        <span class="chevron">⌄</span>
+      </div>
+      <div class="issue-body">
+        <div class="issue-content">
+          <div class="fix-label">How to fix it</div>
+          <ul class="fix-steps">${stepsHtml}</ul>
+          <div class="links-label">Helpful articles</div>
+          <div class="article-links">${linksHtml}</div>
+        </div>
+      </div>
+    `;
+    issuesList.appendChild(card);
+  });
+}
+
+function toggleCard(card) {
+  card.classList.toggle('open');
+}
+
+function restart() {
+  selectedDevice = null;
+  currentQ = 0;
+  answers = {};
+  document.querySelectorAll('.device-btn').forEach(b => b.classList.remove('selected'));
+  document.getElementById('start-btn').disabled = true;
+  document.getElementById('screen-results').style.display = 'none';
+  document.getElementById('screen-quiz').style.display = 'none';
+  document.getElementById('screen-analyzing').style.display = 'none';
+  document.getElementById('screen-landing').style.display = 'flex';
+  window.scrollTo({ top: 0, behavior: 'smooth' });
+}
+</script>
+</body>
+</html>
